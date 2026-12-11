@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなの直売所 ＆ 野菜の栽培ガイド</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Noto Sans JP) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f4f7f2;
+        }
+        .tab-active {
+            border-bottom: 3px solid #16a34a;
+            color: #16a34a;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="text-gray-800 flex flex-col min-h-screen">
+
+    <!-- ヘッダー -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center space-x-2">
+                <span class="text-3xl">🥬</span>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-green-700 leading-tight">あおぞら直売所</h1>
+                    <p class="text-xs text-gray-500">新鮮野菜・栽培ガイド＆ご意見箱</p>
+                </div>
+            </div>
+
+            <!-- 認証エリア -->
+            <div id="auth-section" class="flex items-center space-x-3">
+                <div id="user-info" class="hidden items-center space-x-2">
+                    <img id="user-avatar" src="https://placehold.co/32x32/16a34a/ffffff?text=U" alt="User" class="w-8 h-8 rounded-full border border-green-200">
+                    <span id="user-name" class="text-sm font-medium text-gray-700 hidden sm:inline">ゲスト</span>
+                    <button id="logout-btn" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition">
+                        ログアウト
+                    </button>
+                </div>
+                <button id="login-btn" class="flex items-center space-x-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium px-4 py-2 rounded-lg shadow-sm transition text-sm">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                    </svg>
+                    <span>Googleでログイン</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ナビゲーションタブ -->
+        <nav class="max-w-5xl mx-auto px-4 flex space-x-6 border-t border-gray-100 overflow-x-auto">
+            <button id="tab-guides" class="py-3 text-sm whitespace-nowrap tab-active transition">
+                🌱 野菜の栽培の仕方
+            </button>
+            <button id="tab-board" class="py-3 text-sm whitespace-nowrap text-gray-500 hover:text-green-600 transition">
+                💬 お客様の声・栽培質問掲示板
+            </button>
+            <button id="tab-info" class="py-3 text-sm whitespace-nowrap text-gray-500 hover:text-green-600 transition">
+                🏪 直売所のご案内
+            </button>
+        </nav>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6">
+
+        <!-- 通知メッセージバナー (alertの代わり) -->
+        <div id="toast-message" class="hidden fixed bottom-5 right-5 z-50 bg-gray-800 text-white px-5 py-3 rounded-xl shadow-lg text-sm flex items-center space-x-2 transition-opacity duration-300">
+            <span id="toast-icon">ℹ️</span>
+            <span id="toast-text">メッセージ</span>
+        </div>
+
+        <!-- 1. 野菜の栽培の仕方セクション -->
+        <section id="section-guides" class="space-y-6">
+            <div class="bg-gradient-to-r from-green-600 to-emerald-500 rounded-2xl p-6 text-white shadow-md">
+                <h2 class="text-xl sm:text-2xl font-bold mb-2">プロ直伝！家庭菜園・野菜の育て方</h2>
+                <p class="text-sm sm:text-base text-green-50">直売所で人気の野菜の栽培ポイントをまとめました。気になる野菜をクリックして詳細をチェック！</p>
+            </div>
+
+            <!-- 検索・フィルター -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="guide-search" placeholder="野菜名で検索（例：トマト、きゅうり）..." class="flex-grow px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 bg-white text-sm">
+                <select id="guide-season" class="px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 bg-white text-sm">
+                    <option value="all">すべての季節</option>
+                    <option value="春・夏">春・夏野菜</option>
+                    <option value="秋・冬">秋・冬野菜</option>
+                </select>
+            </div>
+
+            <!-- 栽培カード一覧 -->
+            <div id="guides-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- JSで動的に生成 -->
+            </div>
+        </section>
+
+        <!-- 2. お客様の声・栽培質問掲示板セクション -->
+        <section id="section-board" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                <h2 class="text-xl font-bold text-gray-800 mb-2">💬 お客様のご意見・栽培の質問箱</h2>
+                <p class="text-sm text-gray-600 mb-4">直売所へのご要望、野菜の感想、育て方の質問などお気軽にお寄せください！</p>
+
+                <!-- ログイン促進メッセージ -->
+                <div id="login-prompt" class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-center space-y-3">
+                    <p class="text-sm text-amber-800 font-medium">ご意見や質問を投稿するには、Googleアカウントでログインしてください。</p>
+                    <button onclick="document.getElementById('login-btn').click()" class="bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-5 py-2 rounded-lg shadow transition">
+                        Googleでログインして投稿する
+                    </button>
+                </div>
+
+                <!-- 投稿フォーム（ログイン時のみ表示） -->
+                <form id="post-form" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">カテゴリ</label>
+                            <select id="post-category" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 text-sm">
+                                <option value="直売所へのご意見・ご要望">🏪 直売所へのご意見・ご要望</option>
+                                <option value="野菜の栽培についての質問">🌱 野菜の栽培についての質問</option>
+                                <option value="おいしい食べ方・レシピ">🍳 おいしい食べ方・レシピ</option>
+                                <option value="その他">📝 その他</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">関連する野菜（任意）</label>
+                            <input type="text" id="post-vegetable" placeholder="例：完熟トマト、ほうれん草" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">メッセージ内容 <span class="text-red-500">*</span></label>
+                        <textarea id="post-content" rows="3" required placeholder="ここにメッセージを入力してください..." class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"></textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" id="submit-post-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-2.5 rounded-xl shadow transition text-sm">
+                            投稿する
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 投稿一覧 -->
+            <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-gray-700">みんなの投稿一覧</h3>
+                    <span id="post-count" class="text-xs bg-green-100 text-green-800 px-2.5 py-1 rounded-full font-medium">0件</span>
+                </div>
+                <div id="posts-list" class="space-y-4">
+                    <div class="text-center py-10 text-gray-400 text-sm">読み込み中...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 直売所のご案内セクション -->
+        <section id="section-info" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-4">
+                <h2 class="text-xl font-bold text-gray-800">🏪 あおぞら直売所について</h2>
+                <p class="text-sm text-gray-600 leading-relaxed">
+                    地元の農家が毎朝採れたての新鮮な野菜や果物を持ち寄る直売所です。苗の販売や、栽培に関するご相談も店頭で受け付けております。
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <div class="bg-green-50 p-4 rounded-xl space-y-2">
+                        <h3 class="font-bold text-green-800 text-sm">⏰ 営業時間・定休日</h3>
+                        <p class="text-sm text-gray-700">営業時間：8:30 〜 17:00</p>
+                        <p class="text-sm text-gray-700">定休日：毎週水曜日・年末年始</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-xl space-y-2">
+                        <h3 class="font-bold text-green-800 text-sm">📍 アクセス</h3>
+                        <p class="text-sm text-gray-700">〒000-0000 〇〇県〇〇市緑町1-2-3</p>
+                        <p class="text-sm text-gray-700">駐車場：30台完備（無料）</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 栽培詳細モーダル -->
+    <div id="guide-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl space-y-4">
+            <div class="flex justify-between items-start">
+                <div class="flex items-center space-x-3">
+                    <span id="modal-emoji" class="text-4xl">🍅</span>
+                    <div>
+                        <span id="modal-season" class="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full font-medium">春・夏野菜</span>
+                        <h3 id="modal-title" class="text-xl font-bold text-gray-800 mt-1">トマトの育て方</h3>
+                    </div>
+                </div>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="border-t border-gray-100 pt-4 space-y-3 text-sm text-gray-700">
+                <div>
+                    <h4 class="font-bold text-green-700 mb-1">🌱 土づくり・植え付け</h4>
+                    <p id="modal-soil" class="leading-relaxed"></p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-green-700 mb-1">💧 水やり・肥料のコツ</h4>
+                    <p id="modal-water" class="leading-relaxed"></p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-green-700 mb-1">✂️ お手入れ・収穫</h4>
+                    <p id="modal-harvest" class="leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="pt-4 border-t border-gray-100 flex justify-between items-center">
+                <button id="ask-about-veg-btn" class="text-xs text-green-600 hover:underline font-medium">
+                    💬 この野菜について掲示板で質問する →
+                </button>
+                <button onclick="document.getElementById('guide-modal').classList.add('hidden')" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-xl text-sm font-medium">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- フッター -->
+    <footer class="bg-white border-t border-gray-200 py-6 mt-12">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500">
+            &copy; 2026 あおぞら直売所 All Rights Reserved.
+        </div>
+    </footer>
+
+    <!-- Firebase SDK & アプリケーションロジック -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            GoogleAuthProvider, 
+            signInWithPopup, 
+            signOut, 
+            onAuthStateChanged,
+            signInAnonymously,
+            signInWithCustomToken
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            deleteDoc, 
+            doc, 
+            onSnapshot, 
+            serverTimestamp 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // ★ 1. Firebaseの設定
+        // ==========================================
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyDBoBxrfbVn-0IUByAJCKcIDjgBOvtqR9w",
+            authDomain: "apurisakusei-231bd.firebaseapp.com",
+            projectId: "apurisakusei-231bd",
+            storageBucket: "apurisakusei-231bd.firebasestorage.app",
+            messagingSenderId: "276746499840",
+            appId: "1:276746499840:web:e5f9412e5bef257870e5e5",
+            measurementId: "G-K976VKZ5G4"
+        };
+
+        // 環境変数があればそちらを優先、なければ上記設定を使用
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : defaultFirebaseConfig;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'chokubaijo-app';
+
+        // Firebase初期化
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        // ==========================================
+        // 2. 野菜の栽培データ（マスターデータ）
+        // ==========================================
+        const vegetableGuides = [
+            {
+                id: 'tomato',
+                name: 'トマト（大玉・ミニ）',
+                emoji: '🍅',
+                season: '春・夏',
+                difficulty: '★★☆',
+                summary: '日当たりと水はけの良い場所を好みます。水のやりすぎに注意すると甘くなります。',
+                soil: '植え付けの2週間前に苦土石灰、1週間前に堆肥と化成肥料を混ぜ込みます。連作障害が出やすいため、ナス科を3〜4年作っていない場所を選びましょう。',
+                water: '根付くまではしっかり水やりをし、その後は土の表面が乾いてからたっぷりと。実が色づき始めたら水を控えめにすると糖度が上がります。',
+                harvest: 'わき芽は早めにかき取り、1本仕立てにします。開花から約45〜55日、ヘタの近くまで真っ赤になったら収穫時です。'
+            },
+            {
+                id: 'cucumber',
+                name: 'きゅうり',
+                emoji: '🥒',
+                season: '春・夏',
+                difficulty: '★☆☆',
+                summary: '成長がとても早く、夏の間次々と収穫できる初心者にもおすすめの野菜です。',
+                soil: '水持ちと水はけの良い肥沃な土を好みます。支柱を立ててネットを張り、つるを誘引できるように準備します。',
+                water: '水分を非常に多く必要とします。夏場は朝夕の2回、株元にたっぷりと水やりをしてください。2週間に1回の追肥も忘れずに。',
+                harvest: '開花後5〜10日、長さ20cmほどになったら早めに収穫します。大きくしすぎると株が疲れて実つきが悪くなります。'
+            },
+            {
+                id: 'eggplant',
+                name: 'なす',
+                emoji: '🍆',
+                season: '春・夏',
+                difficulty: '★★☆',
+                summary: '「なすは水と肥料で作る」と言われるほど、水切れと肥料切れに注意が必要です。',
+                soil: '深さ30cmほどよく耕し、元肥をたっぷり入れます。黒マルチを張ると地温が上がり初期生育が良くなります。',
+                water: '水切れを起こすと「ボケなす（ツヤのない実）」になります。夏場は毎日朝にたっぷり水やりを行いましょう。',
+                harvest: '一番果は小さめで収穫して株を育てます。7月下旬頃に枝を切り戻す「更新剪定」をすると、秋まで美味しい秋なすが楽しめます。'
+            },
+            {
+                id: 'daikon',
+                name: '大根',
+                emoji: '🥬',
+                season: '秋・冬',
+                difficulty: '★☆☆',
+                summary: '深く耕した土で育てると、まっすぐでみずみずしい大根が育ちます。',
+                soil: '石や未熟な堆肥があると「又根（股割れ）」の原因になります。深さ30cm以上しっかり耕し、1ヶ所に3〜4粒ずつ種をまきます。',
+                water: '発芽するまでは土が乾かないように水やりします。本葉が5〜6枚になるまでに間引きを行い、最終的に1本立ちにします。',
+                harvest: '種まきから約60〜70日、根の直径が7〜8cmになり、土から首の部分がせり出してきたら引き抜いて収穫します。'
+            },
+            {
+                id: 'spinach',
+                name: 'ほうれん草',
+                emoji: '🌿',
+                season: '秋・冬',
+                difficulty: '★☆☆',
+                summary: '寒さに当たることで甘みが増し、栄養価も高くなる秋冬の定番葉物野菜です。',
+                soil: '酸性土壌を嫌うため、種まきの2週間前に必ず苦土石灰をまいて中和させます。',
+                water: '発芽までは乾燥に注意します。本葉が2〜3枚の頃に株間が3〜4cmになるよう間引きを行います。',
+                harvest: '草丈が20〜25cmになったら株元からハサミで切り取るか、引き抜いて収穫します。霜に当たるとさらに甘くなります。'
+            },
+            {
+                id: 'strawberry',
+                name: 'いちご',
+                emoji: '🍓',
+                season: '秋・冬',
+                difficulty: '★★★',
+                summary: '秋に苗を植え付けて冬を越させ、春に甘い果実を収穫します。プランター栽培も人気です。',
+                soil: '浅植えが基本です。「クラウン（株元の成長点）」が土に埋まらないように注意して植え付けます。',
+                water: '冬の間も土が乾いたら午前中に水やりをします。2月頃から追肥を始め、ミツバチなどが来ない場合は筆で人工授粉します。',
+                harvest: 'ヘタの近くまで全体が赤く色づいたら収穫です。朝のうちに収穫すると香りが良く甘みも強いです。'
+            }
+        ];
+
+        // ==========================================
+        // 3. UI状態管理・トースト表示
+        // ==========================================
+        let currentUser = null;
+        let currentModalVeg = '';
+
+        function showToast(message, icon = 'ℹ️') {
+            const toast = document.getElementById('toast-message');
+            document.getElementById('toast-text').textContent = message;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3500);
+        }
+
+        // タブ切り替え
+        const tabs = ['guides', 'board', 'info'];
+        tabs.forEach(tab => {
+            document.getElementById(`tab-${tab}`).addEventListener('click', () => {
+                tabs.forEach(t => {
+                    document.getElementById(`section-${t}`).classList.add('hidden');
+                    const btn = document.getElementById(`tab-${t}`);
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-gray-500');
+                });
+                document.getElementById(`section-${tab}`).classList.remove('hidden');
+                const activeBtn = document.getElementById(`tab-${tab}`);
+                activeBtn.classList.add('tab-active');
+                activeBtn.classList.remove('text-gray-500');
+            });
+        });
+
+        // ==========================================
+        // 4. 栽培ガイドの描画と検索
+        // ==========================================
+        function renderGuides() {
+            const search = document.getElementById('guide-search').value.toLowerCase();
+            const season = document.getElementById('guide-season').value;
+            const grid = document.getElementById('guides-grid');
+            grid.innerHTML = '';
+
+            const filtered = vegetableGuides.filter(v => {
+                const matchName = v.name.toLowerCase().includes(search) || v.summary.toLowerCase().includes(search);
+                const matchSeason = season === 'all' || v.season === season;
+                return matchName && matchSeason;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-500 text-sm">該当する野菜が見つかりませんでした。</div>`;
+                return;
+            }
+
+            filtered.forEach(veg => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition cursor-pointer flex flex-col justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-4xl">${veg.emoji}</span>
+                            <span class="text-xs bg-green-100 text-green-800 px-2.5 py-1 rounded-full font-medium">${veg.season}</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800 mb-1">${veg.name}</h3>
+                        <p class="text-xs text-amber-600 font-medium mb-2">難易度: ${veg.difficulty}</p>
+                        <p class="text-sm text-gray-600 line-clamp-2">${veg.summary}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-gray-50 text-right">
+                        <span class="text-xs font-bold text-green-600">育て方の詳細を見る →</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => openGuideModal(veg));
+                grid.appendChild(card);
+            });
+        }
+
+        function openGuideModal(veg) {
+            currentModalVeg = veg.name;
+            document.getElementById('modal-emoji').textContent = veg.emoji;
+            document.getElementById('modal-season').textContent = veg.season;
+            document.getElementById('modal-title').textContent = `${veg.name}の育て方`;
+            document.getElementById('modal-soil').textContent = veg.soil;
+            document.getElementById('modal-water').textContent = veg.water;
+            document.getElementById('modal-harvest').textContent = veg.harvest;
+            document.getElementById('guide-modal').classList.remove('hidden');
+        }
+
+        document.getElementById('close-modal-btn').addEventListener('click', () => {
+            document.getElementById('guide-modal').classList.add('hidden');
+        });
+
+        document.getElementById('ask-about-veg-btn').addEventListener('click', () => {
+            document.getElementById('guide-modal').classList.add('hidden');
+            document.getElementById('tab-board').click();
+            document.getElementById('post-category').value = '野菜の栽培についての質問';
+            document.getElementById('post-vegetable').value = currentModalVeg;
+            document.getElementById('post-content').focus();
+        });
+
+        document.getElementById('guide-search').addEventListener('input', renderGuides);
+        document.getElementById('guide-season').addEventListener('change', renderGuides);
+        renderGuides();
+
+        // ==========================================
+        // 5. Firebase 認証処理 (Googleログイン)
+        // ==========================================
+        document.getElementById('login-btn').addEventListener('click', async () => {
+            try {
+                await signInWithPopup(auth, googleProvider);
+                showToast('Googleアカウントでログインしました！', '✅');
+            } catch (error) {
+                console.error("Login Error:", error);
+                if (error.code === 'auth/configuration-not-found' || error.code === 'auth/invalid-api-key') {
+                    showToast('Firebaseの設定値が正しく入力されているか確認してください。', '⚠️');
+                } else if (error.code === 'auth/popup-blocked') {
+                    showToast('ポップアップがブロックされました。ブラウザの設定を確認してください。', '⚠️');
+                } else {
+                    showToast('ログインに失敗しました: ' + error.message, '❌');
+                }
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+                showToast('ログアウトしました', '👋');
+            } catch (error) {
+                console.error("Logout Error:", error);
+            }
+        });
+
+        // 認証状態の監視
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            const loginBtn = document.getElementById('login-btn');
+            const userInfo = document.getElementById('user-info');
+            const loginPrompt = document.getElementById('login-prompt');
+            const postForm = document.getElementById('post-form');
+
+            if (user && !user.isAnonymous) {
+                // Googleログイン済み
+                loginBtn.classList.add('hidden');
+                userInfo.classList.remove('hidden');
+                userInfo.classList.add('flex');
+                document.getElementById('user-name').textContent = user.displayName || 'お客様';
+                if (user.photoURL) {
+                    document.getElementById('user-avatar').src = user.photoURL;
+                }
+                loginPrompt.classList.add('hidden');
+                postForm.classList.remove('hidden');
+            } else {
+                // 未ログイン（または匿名）
+                loginBtn.classList.remove('hidden');
+                userInfo.classList.add('hidden');
+                userInfo.classList.remove('flex');
+                loginPrompt.classList.remove('hidden');
+                postForm.classList.add('hidden');
+            }
+        });
+
+        // ==========================================
+        // 6. Firestore データ連携（掲示板の読み書き）
+        // ==========================================
+        // 公開データのコレクションパス
+        const postsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'customer_posts');
+
+        // 初期認証（プレビュー環境等でトークンがある場合の対応）
+        async function initAuthAndListener() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                }
+            } catch (e) {
+                console.warn("Initial token auth skipped:", e);
+            }
+
+            // リアルタイムリスナーの設定（ルールに従いorderByは使わずJSでソート）
+            onSnapshot(postsCollectionRef, (snapshot) => {
+                const posts = [];
+                snapshot.forEach((docSnap) => {
+                    posts.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // 作成日時の降順（新しい順）にソート
+                posts.sort((a, b) => {
+                    const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.clientTime || 0);
+                    const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.clientTime || 0);
+                    return timeB - timeA;
+                });
+
+                renderPosts(posts);
+            }, (error) => {
+                console.error("Firestore読み込みエラー:", error);
+                document.getElementById('posts-list').innerHTML = `
+                    <div class="bg-red-50 text-red-600 p-4 rounded-xl text-sm text-center">
+                        データの読み込みに失敗しました。Firebaseの設定とFirestoreのセキュリティルールをご確認ください。
+                    </div>
+                `;
+            });
+        }
+
+        // 投稿一覧の描画
+        function renderPosts(posts) {
+            const list = document.getElementById('posts-list');
+            document.getElementById('post-count').textContent = `${posts.length}件`;
+
+            if (posts.length === 0) {
+                list.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-gray-400 text-sm border border-gray-100">まだ投稿がありません。最初の投稿をしてみませんか？</div>`;
+                return;
+            }
+
+            list.innerHTML = '';
+            posts.forEach(post => {
+                const dateStr = post.createdAt?.toDate 
+                    ? post.createdAt.toDate().toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+                    : 'たった今';
+
+                const isOwner = currentUser && currentUser.uid === post.authorId;
+
+                const item = document.createElement('div');
+                item.className = 'bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-3';
+                
+                // XSS対策のためテキストはエスケープ処理して挿入
+                const safeContent = escapeHTML(post.content).replace(/\n/g, '<br>');
+                const safeVeg = post.vegetable ? `<span class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md">🌱 ${escapeHTML(post.vegetable)}</span>` : '';
+
+                item.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="flex items-center space-x-2.5">
+                            <img src="${post.authorPhoto || 'https://placehold.co/36x36/16a34a/ffffff?text=U'}" alt="Avatar" class="w-9 h-9 rounded-full object-cover border border-gray-200" onerror="this.src='https://placehold.co/36x36/16a34a/ffffff?text=U'">
+                            <div>
+                                <div class="text-sm font-bold text-gray-800">${escapeHTML(post.authorName || '匿名のお客様')}</div>
+                                <div class="text-xs text-gray-400">${dateStr}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full font-medium">${escapeHTML(post.category || 'ご意見')}</span>
+                            ${isOwner ? `<button data-id="${post.id}" class="delete-post-btn text-xs text-red-400 hover:text-red-600 px-2 py-1 rounded transition" title="削除">削除</button>` : ''}
+                        </div>
+                    </div>
+                    ${safeVeg ? `<div>${safeVeg}</div>` : ''}
+                    <p class="text-sm text-gray-700 leading-relaxed bg-gray-50 p-3.5 rounded-xl">${safeContent}</p>
+                `;
+
+                list.appendChild(item);
+            });
+
+            // 削除ボタンのイベント登録
+            document.querySelectorAll('.delete-post-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const docId = e.target.getAttribute('data-id');
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'customer_posts', docId));
+                        showToast('投稿を削除しました', '🗑️');
+                    } catch (err) {
+                        console.error("削除エラー:", err);
+                        showToast('削除に失敗しました', '❌');
+                    }
+                });
+            });
+        }
+
+        // 新規投稿処理
+        document.getElementById('post-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser || currentUser.isAnonymous) {
+                showToast('投稿するにはGoogleでログインしてください', '⚠️');
+                return;
+            }
+
+            const category = document.getElementById('post-category').value;
+            const vegetable = document.getElementById('post-vegetable').value.trim();
+            const content = document.getElementById('post-content').value.trim();
+
+            if (!content) return;
+
+            const submitBtn = document.getElementById('submit-post-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '送信中...';
+
+            try {
+                await addDoc(postsCollectionRef, {
+                    category: category,
+                    vegetable: vegetable,
+                    content: content,
+                    authorId: currentUser.uid,
+                    authorName: currentUser.displayName || 'お客様',
+                    authorPhoto: currentUser.photoURL || '',
+                    createdAt: serverTimestamp(),
+                    clientTime: Date.now()
+                });
+
+                document.getElementById('post-vegetable').value = '';
+                document.getElementById('post-content').value = '';
+                showToast('ご意見・質問を投稿しました！ありがとうございます。', '🎉');
+            } catch (error) {
+                console.error("投稿エラー:", error);
+                showToast('投稿に失敗しました。Firebaseのルール設定を確認してください。', '❌');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '投稿する';
+            }
+        });
+
+        // HTMLエスケープ関数
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        // 起動
+        initAuthAndListener();
+    </script>
+</body>
+</html>
